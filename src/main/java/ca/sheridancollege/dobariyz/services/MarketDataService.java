@@ -51,6 +51,9 @@ public class MarketDataService {
     @Value("${marketdata.api.trading-close-time:16:00}")
     private String apiTradingCloseTime;
 
+    @Value("${marketdata.retention-days:7}")
+    private int marketDataRetentionDays;
+
     public void updateMarketData() {
         log.info("Starting market data update with one-call batch fetching");
 
@@ -62,6 +65,8 @@ public class MarketDataService {
             log.warn("No indices found to update");
             return;
         }
+
+        cleanupOldMarketData();
 
         Map<Long, MarketData> latestDataByIndex = marketDataRepository.findLatestDataPerIndex().stream()
             .collect(Collectors.toMap(MarketData::getIndexId, data -> data, (first, second) -> first));
@@ -146,6 +151,23 @@ public class MarketDataService {
 
     private LocalDateTime latestDataTimestamp(MarketData data) {
         return data != null ? data.getTimestamp() : null;
+    }
+
+    private void cleanupOldMarketData() {
+        if (marketDataRetentionDays <= 0) {
+            return;
+        }
+
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(marketDataRetentionDays);
+        int deletedRows = marketDataRepository.deleteOldHistoryPreservingLatest(cutoff);
+
+        if (deletedRows > 0) {
+            log.info(
+                "Deleted {} market_data rows older than {} days to keep Render memory and database response time healthy.",
+                deletedRows,
+                marketDataRetentionDays
+            );
+        }
     }
 
     private boolean isApiRefreshWindowOpen() {

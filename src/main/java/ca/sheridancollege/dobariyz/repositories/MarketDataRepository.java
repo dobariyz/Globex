@@ -1,25 +1,46 @@
 package ca.sheridancollege.dobariyz.repositories;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import ca.sheridancollege.dobariyz.beans.MarketData;
 
 @Repository
 public interface MarketDataRepository extends JpaRepository<MarketData, Long> {
     
-    // Get latest market data for each index (one record per index)
-    @Query("""
-        SELECT md FROM MarketData md
-        WHERE md.timestamp = (
-            SELECT MAX(md2.timestamp)
-            FROM MarketData md2
-            WHERE md2.indexId = md.indexId
-        )
-        ORDER BY md.indexId
-    """)
+    @Query(
+        value = """
+            SELECT DISTINCT ON (index_id) *
+            FROM market_data
+            ORDER BY index_id, timestamp DESC, id DESC
+        """,
+        nativeQuery = true
+    )
     List<MarketData> findLatestDataPerIndex();
+
+    @Modifying
+    @Transactional
+    @Query(
+        value = """
+            DELETE FROM market_data md
+            WHERE md.timestamp < :cutoff
+            AND md.id NOT IN (
+                SELECT latest.id
+                FROM (
+                    SELECT DISTINCT ON (index_id) id
+                    FROM market_data
+                    ORDER BY index_id, timestamp DESC, id DESC
+                ) latest
+            )
+        """,
+        nativeQuery = true
+    )
+    int deleteOldHistoryPreservingLatest(@Param("cutoff") LocalDateTime cutoff);
 }

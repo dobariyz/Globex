@@ -15,6 +15,7 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 
 ENV PORT=8080
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=20"
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
