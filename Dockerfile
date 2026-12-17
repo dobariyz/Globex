@@ -12,7 +12,7 @@ RUN mvn -B -DskipTests package
 FROM eclipse-temurin:17-jre
 
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/target/Globex-0.0.1-SNAPSHOT.jar app.jar
 
 ENV PORT=8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=20"
