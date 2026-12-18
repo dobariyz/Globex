@@ -284,6 +284,7 @@ public class MarketDataService {
                     index.getName(),
                     index.getCountryCode(),
                     index.getCountry(),
+                    MarketIndexCatalog.BY_SYMBOL.get(index.getSymbol()).quoteSourceType(),
                     index.getLatitude() != null ? index.getLatitude() : 0.0,
                     index.getLongitude() != null ? index.getLongitude() : 0.0
                 );

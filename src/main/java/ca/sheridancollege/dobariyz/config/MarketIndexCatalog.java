@@ -119,5 +119,10 @@ public final class MarketIndexCatalog {
         Double expectedMin,
         Double expectedMax
     ) {
+        public String quoteSourceType() {
+            return symbol.equals("AFK") || symbol.equals("FEZ")
+                ? "Regional ETF proxy"
+                : "Country ETF proxy";
+        }
     }
 }

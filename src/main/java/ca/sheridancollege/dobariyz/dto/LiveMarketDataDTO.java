@@ -2,8 +2,6 @@ package ca.sheridancollege.dobariyz.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 public class LiveMarketDataDTO {
     private Long id;
@@ -19,6 +17,7 @@ public class LiveMarketDataDTO {
     private String indexName;      // name
     private String countryCode;    // country_code
     private String countryName;    // country
+    private String quoteSourceType;
     private Double latitude;
     private Double longitude;
     
@@ -29,7 +28,7 @@ public class LiveMarketDataDTO {
                              BigDecimal currentPrice, BigDecimal percentChange,
                              Boolean isMarketOpen, LocalDateTime timestamp,
                              String indexCode, String indexName, String countryCode,
-                             String countryName, Double latitude, Double longitude) {
+                             String countryName, String quoteSourceType, Double latitude, Double longitude) {
         this.id = id;
         this.indexId = indexId;
         this.openPrice = openPrice;
@@ -41,6 +40,7 @@ public class LiveMarketDataDTO {
         this.indexName = indexName;
         this.countryCode = countryCode;
         this.countryName = countryName;
+        this.quoteSourceType = quoteSourceType;
         this.latitude = latitude;
         this.longitude = longitude;
     }
@@ -78,6 +78,9 @@ public class LiveMarketDataDTO {
     
     public String getCountryName() { return countryName; }
     public void setCountryName(String countryName) { this.countryName = countryName; }
+
+    public String getQuoteSourceType() { return quoteSourceType; }
+    public void setQuoteSourceType(String quoteSourceType) { this.quoteSourceType = quoteSourceType; }
     
     public Double getLatitude() { return latitude; }
     public void setLatitude(Double latitude) { this.latitude = latitude; }
