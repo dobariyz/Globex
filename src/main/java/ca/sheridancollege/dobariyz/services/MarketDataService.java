@@ -2,6 +2,8 @@ package ca.sheridancollege.dobariyz.services;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.ZoneOffset;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -41,6 +43,12 @@ public class MarketDataService {
 
     @Autowired
     private MarketStatusService marketStatusService;
+
+    @Autowired
+    private ApiCallBudgetService apiCallBudgetService;
+
+    @Value("${marketdata.refresh.symbols-per-cycle:2}")
+    private int symbolsPerCycle;
 
     @Value("${marketdata.api.trading-timezone:America/New_York}")
     private String apiTradingTimezone;
@@ -85,10 +93,16 @@ public class MarketDataService {
             return;
         }
 
+        int capacity = Math.min(Math.max(1, symbolsPerCycle), Math.min(
+            twelveDataService.getSymbolCapacity(),
+            twelveDataService.getAffordableSymbolCount(apiCallBudgetService.getCallsRemainingToday())
+        ));
+        // An open market gets a one-hour head start, but older closed markets still rise to the top.
         List<MarketIndex> indicesToRefresh = allIndices.stream()
             .filter(index -> !latestDataByIndex.containsKey(index.getId()) || apiRefreshWindowOpen)
-            .sorted(Comparator.comparing(index -> latestDataTimestamp(latestDataByIndex.get(index.getId())), Comparator.nullsFirst(Comparator.naturalOrder())))
-            .limit(twelveDataService.getMinuteCreditLimit())
+            .sorted(Comparator.comparing(index -> refreshPriority(index, latestDataByIndex),
+                Comparator.nullsFirst(Comparator.naturalOrder())))
+            .limit(capacity)
             .collect(Collectors.toList());
 
         if (indicesToRefresh.isEmpty()) {
@@ -153,6 +167,14 @@ public class MarketDataService {
         return data != null ? data.getTimestamp() : null;
     }
 
+    private LocalDateTime refreshPriority(MarketIndex index, Map<Long, MarketData> latest) {
+        LocalDateTime timestamp = latestDataTimestamp(latest.get(index.getId()));
+        if (timestamp == null) {
+            return null;
+        }
+        return marketStatusService.isMarketOpen(index) ? timestamp.minus(Duration.ofHours(1)) : timestamp;
+    }
+
     private void cleanupOldMarketData() {
         if (marketDataRetentionDays <= 0) {
             return;
@@ -205,7 +227,7 @@ public class MarketDataService {
 
         MarketData data = new MarketData();
         data.setIndexId(index.getId());
-        data.setTimestamp(LocalDateTime.now());
+        data.setTimestamp(LocalDateTime.now(ZoneOffset.UTC));
         data.setIsMarketOpen(isOpen);
 
         Double openPrice = getDoubleValue(quote, "open");

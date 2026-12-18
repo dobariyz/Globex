@@ -23,7 +23,7 @@ public class ApiCallBudgetService {
     @Value("${marketdata.api.daily-call-limit:800}")
     private int dailyCallLimit;
 
-    @Value("${marketdata.api.timezone:America/Toronto}")
+    @Value("${marketdata.api.timezone:UTC}")
     private String usageTimezone;
 
     @Transactional

@@ -155,6 +155,12 @@ public class TwelveDataService {
 
             Map<String, Map<String, Object>> result = new java.util.HashMap<>();
 
+            // Twelve Data returns a flat quote for a single symbol.
+            if (requestSymbols.size() == 1 && response.containsKey("close")) {
+                result.put(requestSymbols.get(0), mapQuoteResponse(response));
+                return result;
+            }
+
             for (String symbol : requestSymbols) {
                 Object data = response.get(symbol);
 
@@ -254,6 +260,14 @@ public class TwelveDataService {
 
     public int getMinuteCreditLimit() {
         return Math.max(1, minuteCreditLimit);
+    }
+
+    public int getSymbolCapacity() {
+        return getMinuteCreditLimit() / Math.max(1, creditCostPerSymbol);
+    }
+
+    public int getAffordableSymbolCount(int remainingCredits) {
+        return Math.max(0, remainingCredits) / Math.max(1, creditCostPerSymbol);
     }
 
     private Double getDoubleValue(Map<String, Object> map, String key) {
